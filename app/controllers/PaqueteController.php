@@ -1,0 +1,56 @@
+<?php
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../helpers/response.php';
+
+class PaqueteController
+{
+    public function listar(): void
+    {
+        $estado = $_GET['estado'] ?? 'pendiente';
+        $hoy = db()->query("SELECT CURDATE()")->fetchColumn();
+
+        $sql = "SELECT * FROM paquetes WHERE estado = :estado";
+        
+        if ($estado === 'pendiente') {
+            $sql .= " AND fecha_registro = :hoy";
+        }
+        
+        $sql .= " ORDER BY fecha_registro ASC, id ASC";
+
+        $stmt = db()->prepare($sql);
+        $stmt->bindValue(':estado', $estado);
+        if ($estado === 'pendiente') {
+            $stmt->bindValue(':hoy', $hoy);
+        }
+        $stmt->execute();
+        $rows = $stmt->fetchAll();
+
+        foreach ($rows as &$r) {
+            $r['dias_antiguedad'] = (int)((strtotime($hoy) - strtotime($r['fecha_registro'])) / 86400);
+        }
+        jsonOk($rows);
+    }
+
+    public function buscar(): void
+    {
+        $q = trim($_GET['nombre'] ?? '');
+        if ($q === '') jsonError('Parámetro nombre requerido');
+
+        // Busca por NOMBRE o por GUÍA
+        $stmt = db()->prepare(
+            "SELECT * FROM paquetes
+             WHERE (nombre LIKE :q OR guia_entrega LIKE :q)
+               AND estado IN ('pendiente','rezago','guardado')
+             ORDER BY 
+                CASE estado 
+                    WHEN 'pendiente' THEN 1 
+                    WHEN 'guardado' THEN 2
+                    WHEN 'rezago' THEN 3 
+                    WHEN 'entregado' THEN 4
+                END ASC, 
+                fecha_registro ASC"
+        );
+        $stmt->execute([':q' => "%$q%"]);
+        jsonOk($stmt->fetchAll());
+    }
+}

@@ -1,0 +1,19 @@
+{
+    "name": "jesus-morales/seguimiento-paquetes",
+    "description": "sistema web para el seguimiento y control de paqueteria",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "JesusMorales\\SeguimientoPaquetes\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "jesus-javier"
+        }
+    ],
+    "minimum-stability": "stable",
+    "require": {
+        "phpoffice/phpspreadsheet": "^5.12"
+    }
+}
