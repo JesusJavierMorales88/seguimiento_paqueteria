@@ -7,9 +7,10 @@ class PaqueteController
     public function listar(): void
     {
         $estado = $_GET['estado'] ?? 'pendiente';
+        $sucursal = (int)($_GET['sucursal'] ?? 1); 
         $hoy = db()->query("SELECT CURDATE()")->fetchColumn();
 
-        $sql = "SELECT * FROM paquetes WHERE estado = :estado";
+        $sql = "SELECT * FROM paquetes WHERE estado = :estado AND sucursal_id = :sucursal";
         
         if ($estado === 'pendiente') {
             $sql .= " AND fecha_registro = :hoy";
@@ -19,6 +20,7 @@ class PaqueteController
 
         $stmt = db()->prepare($sql);
         $stmt->bindValue(':estado', $estado);
+        $stmt->bindValue(':sucursal', $sucursal);
         if ($estado === 'pendiente') {
             $stmt->bindValue(':hoy', $hoy);
         }
@@ -34,13 +36,15 @@ class PaqueteController
     public function buscar(): void
     {
         $q = trim($_GET['nombre'] ?? '');
+        $sucursal = (int)($_GET['sucursal'] ?? 1);
+
         if ($q === '') jsonError('Parámetro nombre requerido');
 
-        // Busca por NOMBRE o por GUÍA
         $stmt = db()->prepare(
             "SELECT * FROM paquetes
              WHERE (nombre LIKE :q OR guia_entrega LIKE :q)
-               AND estado IN ('pendiente','rezago','guardado')
+               AND sucursal_id = :sucursal
+               AND estado IN ('pendiente','rezago','guardado', 'entregado')
              ORDER BY 
                 CASE estado 
                     WHEN 'pendiente' THEN 1 
@@ -50,7 +54,7 @@ class PaqueteController
                 END ASC, 
                 fecha_registro ASC"
         );
-        $stmt->execute([':q' => "%$q%"]);
+        $stmt->execute([':q' => "%$q%", ':sucursal' => $sucursal]);
         jsonOk($stmt->fetchAll());
     }
 }

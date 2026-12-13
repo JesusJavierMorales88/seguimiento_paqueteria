@@ -2,25 +2,38 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>COPALA</title>
+<title id="tituloPagina">Seguimiento de Paquetería</title>
+<link rel="icon" href="img/j&t.png" type="image/png">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
+<!-- MODAL DE BIENVENIDA -->
+<div id="modalSucursal" class="modal" style="display:none;">
+  <div class="modal-content" style="text-align:center; max-width:500px;">
+    <h2>Bienvenido</h2>
+    <p>Selecciona la sucursal en la que vas a trabajar hoy:</p>
+    <div style="display:flex; gap:15px; justify-content:center; margin-top:25px;">
+      <button class="btn btn-ok" onclick="seleccionarSucursal(1, 'Marquelia')" style="font-size:1.2rem; padding:15px 30px;">📦 Marquelia</button>
+      <button class="btn btn-ok" onclick="seleccionarSucursal(2, 'Copala')" style="font-size:1.2rem; padding:15px 30px; background:#2563eb;">📦 Copala</button>
+    </div>
+  </div>
+</div>
+
 <header>
-  <h1>📦 Seguimiento de Paquetería COPALA</h1>
+  <h1 id="tituloSucursal">📦 Seguimiento de Paquetería</h1>
   <div class="acciones">
     <input type="file" id="fileExcel" accept=".xlsx,.xls,.csv" hidden>
     <button id="btnImportar" class="btn">📤 Importar Excel</button>
     <button id="btnCerrarDia" class="btn btn-warn">🔒 Cerrar día</button>
+    <button id="btnCambiarSucursal" class="btn" style="background:#6b7280; display:none;">🔄 Cambiar</button>
   </div>
 </header>
 
 <section class="buscador">
-  <input type="text" id="inputBuscar" placeholder="Buscar por nombre...">
+  <input type="text" id="inputBuscar" placeholder="Buscar por nombre o guía...">
 </section>
 
-<!-- LAS 4 CARDS -->
 <section class="dashboard">
   <div class="card card-pendiente">
     <span class="card-title">Ruta</span>
@@ -40,7 +53,6 @@
   </div>
 </section>
 
-<!-- LAS 4 PESTAÑAS -->
 <nav class="tabs">
   <button class="tab active" data-estado="pendiente">Ruta</button>
   <button class="tab" data-estado="entregado">Entregados</button>
@@ -62,7 +74,6 @@
   <div id="resultadosBusqueda"></div>
 </main>
 
-<!-- MODAL DE ENTREGA -->
 <div id="modalEntrega" class="modal hidden">
   <div class="modal-content">
     <h2>Entregar paquete</h2>
@@ -72,7 +83,6 @@
       <div>Fecha de registro</div>
       <div id="mFecha" class="fecha-valor"></div>
     </div>
-    
     <div style="margin-bottom: 15px; padding: 10px; background: #f9fafb; border-radius: 6px;">
       <label style="font-weight: bold; margin-bottom: 8px; display: block;">Tipo de entrega:</label>
       <label style="margin-right: 15px; font-weight: normal; cursor: pointer;">
@@ -82,7 +92,6 @@
         <input type="radio" name="tipoEntrega" value="simbólica"> Simbólica (a Resguardo)
       </label>
     </div>
-
     <label>Escanear guía (opcional):</label>
     <input type="text" id="mGuia" placeholder="Escanea aquí..." autocomplete="off">
     <div class="modal-botones">

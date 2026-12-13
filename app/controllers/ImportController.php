@@ -12,6 +12,8 @@ class ImportController
             jsonError('No se recibió archivo');
         }
 
+        $sucursal = (int)($_POST['sucursal'] ?? 1);
+
         try {
             $spreadsheet = IOFactory::load($_FILES['archivo']['tmp_name']);
         } catch (Throwable $e) {
@@ -21,33 +23,30 @@ class ImportController
         $rows = $spreadsheet->getActiveSheet()->toArray();
         if (count($rows) < 2) jsonError('El archivo está vacío');
 
-        // Detectar encabezados
         $headers   = array_map(fn($h) => strtolower(trim((string)$h)), $rows[0]);
         $idxNombre = array_search('nombre', $headers);
         $idxTel    = array_search('telefono', $headers);
         $idxCant   = array_search('cantidad', $headers);
         
-        // Buscar si viene la columna de guía (puede llamarse de varias formas)
         $idxGuia = array_search('guia', $headers);
         if ($idxGuia === false) $idxGuia = array_search('número de guía', $headers);
         if ($idxGuia === false) $idxGuia = array_search('numero de guia', $headers);
         if ($idxGuia === false) $idxGuia = array_search('guía', $headers);
 
-        // Si no encuentra "nombre" en el encabezado, asumimos que es la columna 0
         if ($idxNombre === false) $idxNombre = 0;
 
-        $hoy = date('Y-m-d');
+        $hoy = db()->query("SELECT CURDATE()")->fetchColumn();
         $pdo = db();
         $pdo->beginTransaction();
         $importados = 0;
         $rechazados = [];
-        $folioSeq   = $this->siguienteFolioNumero($pdo);
+        $folioSeq   = $this->siguienteFolioNumero($pdo, $sucursal);
 
         try {
             $ins = $pdo->prepare(
                 "INSERT INTO paquetes
-                    (folio, nombre, telefono, notas, fecha_registro, estado, guia_entrega)
-                 VALUES (:folio, :nombre, :telefono, NULL, :fecha, 'pendiente', :guia)"
+                    (folio, sucursal_id, nombre, telefono, notas, fecha_registro, estado, guia_entrega)
+                 VALUES (:folio, :sucursal, :nombre, :telefono, NULL, :fecha, 'pendiente', :guia)"
             );
 
             for ($i = 1; $i < count($rows); $i++) {
@@ -58,7 +57,6 @@ class ImportController
                     continue;
                 }
 
-                // Si el nombre viene con "(4)", lo separamos
                 $cantidad = 1;
                 $nombreLimpio = $rawNombre;
                 if (preg_match('/\s*\((\d+)\)\s*$/', $rawNombre, $m)) {
@@ -75,6 +73,7 @@ class ImportController
                     
                     $ins->execute([
                         ':folio'    => $folio,
+                        ':sucursal' => $sucursal,
                         ':nombre'   => $nombreLimpio,
                         ':telefono' => $telefono !== '' ? $telefono : null,
                         ':fecha'    => $hoy,
@@ -92,9 +91,10 @@ class ImportController
         }
     }
 
-    private function siguienteFolioNumero(PDO $pdo): int
+    private function siguienteFolioNumero(PDO $pdo, int $sucursal): int
     {
-        $stmt = $pdo->query("SELECT folio FROM paquetes ORDER BY id DESC LIMIT 1");
+        $stmt = $pdo->prepare("SELECT folio FROM paquetes WHERE sucursal_id = :sucursal ORDER BY id DESC LIMIT 1");
+        $stmt->execute([':sucursal' => $sucursal]);
         $ultimoFolio = $stmt->fetchColumn();
 
         if (!$ultimoFolio) return 1;
