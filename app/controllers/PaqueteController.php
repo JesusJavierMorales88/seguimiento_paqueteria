@@ -8,7 +8,9 @@ class PaqueteController
     {
         $estado = $_GET['estado'] ?? 'pendiente';
         $sucursal = (int)($_GET['sucursal'] ?? 1); 
-        $hoy = db()->query("SELECT CURDATE()")->fetchColumn();
+        // $hoy = db()->query("SELECT CURDATE()")->fetchColumn();
+        $fecha = new DateTime('now', new DateTimeZone('America/Mexico_City'));
+        $hoy = $fecha->format('Y-m-d');
 
         $sql = "SELECT * FROM paquetes WHERE estado = :estado AND sucursal_id = :sucursal";
         
